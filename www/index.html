@@ -1,0 +1,66 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
+*{box-sizing:border-box;margin:0;font-family:sans-serif}body{background:#0d160b;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 10px 90px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+button,input,select{font-size:15px;border-radius:14px;border:1px solid #fff3;background:#ffffff18;color:#fff;padding:10px 14px}input,select{width:100%;margin:5px 0}option{color:#000}
+.main{background:#2fae3a;border:0}
+.wall{border-radius:22px;padding:14px 8px;min-height:62vh;display:flex;flex-direction:column;justify-content:center;transition:.3s}
+.phone{background:linear-gradient(#fff,#dfe8ee);border:10px solid #4f8f1c;color:#111}
+.case{background:repeating-linear-gradient(90deg,#8ee01f 0 21%,#cfd4d6 21% 23%,#8ee01f 23% 25%);color:#111}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-items:end;padding:0 4px}
+.slot{height:190px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;transition:.25s;text-align:center;font-size:11px}.slot:active{transform:translateY(-14px) scale(1.08)}
+.box{width:100%;height:150px;border-radius:7px;box-shadow:0 8px 12px #0005;display:flex;align-items:center;justify-content:center;padding:4px;font-weight:bold;font-size:13px;direction:ltr;background:linear-gradient(160deg,#fff 45%,#2b3550 46%);overflow:hidden}
+.case .box{height:135px;border-radius:16px;background:#222;color:#fff}.slot img{max-width:100%;max-height:150px;filter:drop-shadow(0 8px 6px #0006)}.empty .box{background:none;border:2px dashed #555;color:#555;box-shadow:none;font-size:28px}
+.shelf{height:14px;background:linear-gradient(#e8fff8,#8bb8ad);border-radius:3px;box-shadow:0 9px 14px #0004;margin:0 -4px 10px}
+.bar{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap}
+nav{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 10px);left:10px;right:10px;display:flex;justify-content:space-around;background:#000b;backdrop-filter:blur(14px);border-radius:30px;padding:8px}
+#sheet{position:fixed;inset:0;background:#000b;backdrop-filter:blur(8px);display:none;overflow:auto;padding:40px 14px}#sheet>div{background:#14201299;border:1px solid #fff3;border-radius:24px;padding:16px;text-align:center}#sheet img{max-width:80%;max-height:38vh}
+.card{background:#ffffff14;border-radius:16px;padding:12px;margin:8px 0}
+#fly{position:fixed;font-size:50px;left:45%;top:45%;transition:.7s;pointer-events:none;display:none}
+</style></head><body><header><b id="title"></b><span id="bag">🛍️ 0</span></header><main id="app"></main>
+<nav><button onclick="go('shop')">🏬 فروشگاه</button><button onclick="go('acc')">📊 حساب‌داری</button><button onclick="go('set')">⚙️ تنظیمات</button></nav><div id="sheet" onclick="if(event.target==this)history.back()"><div id="box"></div></div><div id="fly">📦</div>
+<script>
+const $=i=>document.getElementById(i),fa=n=>Math.round(n).toLocaleString('fa-IR'),esc=s=>String(s||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=s=>+String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
+function money(e){const v=num(e.value);e.value=v?v.toLocaleString('en-US'):''}
+function rail(t,name,list){const items=list.split(',').filter(x=>x).map(n=>({n,p:0,c:0,q:1}));while(!items.length||items.length%4)items.push(null);return{t,name,items}}
+let S={name:'کلینیک تل',sales:[],rails:[
+rail('phone','سامسونگ ۱','Galaxy A07,Galaxy A07,Galaxy A07,Galaxy A07,Galaxy A07,Galaxy A07,Galaxy A07,Galaxy S25 FE,Galaxy S26 Ultra,Galaxy A57 5G,Galaxy A37 5G,Galaxy A27 5G'),
+rail('phone','سامسونگ ۲','Galaxy A17,Galaxy A27,Galaxy A37 5G,Galaxy A57 5G,Galaxy S25 FE,Galaxy S25 FE,Galaxy A17,Galaxy A26 5G'),
+rail('phone','ردمی','Redmi Note 14,Redmi 15,Redmi Note 15,Redmi Note 17,Note 17 Pro Max,Redmi 17,Redmi 15C,Redmi A7 Pro'),
+rail('phone','آیفون و پوکو','Redmi A7 Pro,iPhone Pro 256,iPhone 11 Pro,iPhone Pro Max 256,Poco X7,Poco C85'),
+rail('phone','نوکیا','Nokia 105,Nokia 105,Nokia 106,Nokia 105'),
+rail('case','کیف چرمی',''),rail('case','سیلیکونی آیفون',''),rail('case','مگ‌سیف و طرح‌دار',''),rail('case','قاب ساده','')]};
+let db,r=0,pg=0,view='shop',img='';
+const save=()=>db.transaction('k','readwrite').objectStore('k').put(S,'s');
+const open_=indexedDB.open('market',1);open_.onupgradeneeded=()=>open_.result.createObjectStore('k');
+open_.onsuccess=()=>{db=open_.result;const q=db.transaction('k').objectStore('k').get('s');q.onsuccess=()=>{S=q.result||S;draw()}};
+function go(v){view=v;draw()}
+function sheet(h){if($('sheet').style.display!='block')history.pushState(1,'');$('box').innerHTML=h;$('sheet').style.display='block'}
+onpopstate=()=>$('sheet').style.display='none';
+function draw(){$('title').textContent=S.name;$('bag').textContent='🛍️ '+fa(S.sales.filter(s=>new Date(s.d).toDateString()==new Date().toDateString()).length);
+if(view=='shop'){const R=S.rails[r],pages=R.items.length/4;pg=Math.min(pg,pages-1);
+$('app').innerHTML=`<div class="bar">${S.rails.map((x,i)=>`<button class="${i==r?'main':''}" onclick="r=${i};pg=0;draw()">${x.t=='phone'?'📱':'🧥'} ${esc(x.name)}</button>`).join('')}<button onclick="addRail()">＋ نرده</button></div>
+<div class="wall ${R.t}" id="wall"><div class="row">${[0,1,2,3].map(k=>{const i=pg*4+k,x=R.items[i];return x?`<div class="slot" onclick="show(${i})">${x.img?`<img src="${x.img}">`:`<div class="box">${esc(x.n)}</div>`}<b>${x.p?fa(x.p):'بدون قیمت'}</b><span>${x.q?'موجودی '+fa(x.q):'تمام شد'}</span></div>`:`<div class="slot empty" onclick="edit(${i})"><div class="box">＋</div></div>`}).join('')}</div><div class="shelf"></div></div>
+<div class="bar"><button onclick="turn(-1)">▶ قبلی</button><span>${fa(pg+1)} از ${fa(pages)}</span><button onclick="turn(1)">بعدی ◀</button><button onclick="S.rails[r].items.push(null,null,null,null);pg=${pages};save();draw()">＋ ۴ جای تازه</button></div>`;
+let x0;$('wall').ontouchstart=e=>x0=e.touches[0].clientX;$('wall').ontouchend=e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)turn(d>0?1:-1)}}
+else if(view=='acc'){const sum=f=>{const a=S.sales.filter(s=>f(new Date(s.d))),n=new Date();return`فروش ${fa(a.reduce((t,s)=>t+s.p,0))} | سود ${fa(a.reduce((t,s)=>t+s.p-s.c,0))} | تعداد ${fa(a.length)}`},n=new Date(),m=d=>d.toLocaleDateString('fa-IR',{year:'numeric',month:'long'});
+$('app').innerHTML=[['امروز',d=>d.toDateString()==n.toDateString()],['این ماه',d=>m(d)==m(n)],['کل',()=>1]].map(([t,f])=>`<div class="card"><b>${t}</b><br>${sum(f)}</div>`).join('')+S.sales.map((s,i)=>`<div class="card">${esc(s.n)} — ${fa(s.p)} تومان<br><small>${new Date(s.d).toLocaleString('fa-IR')}</small> <button onclick="undo(${i})">برگشت فروش</button></div>`).reverse().join('')}
+else $('app').innerHTML=`<div class="card">نام فروشگاه<input value="${esc(S.name)}" onchange="S.name=this.value;save();draw()"></div><div class="card">نرده فعلی: ${esc(S.rails[r].name)}<input value="${esc(S.rails[r].name)}" onchange="S.rails[r].name=this.value;save();draw()"><button onclick="delRail()">حذف این نرده</button></div><div class="card"><button onclick="backup()">پشتیبان‌گیری</button><p>بازیابی از فایل پشتیبان:</p><input type="file" onchange="restore(this.files[0])"></div>`}
+function turn(d){const n=S.rails[r].items.length/4;pg=(pg+d+n)%n;draw();$('wall').animate([{transform:`translateX(${-d*60}px)`,opacity:0},{transform:'none',opacity:1}],300)}
+function addRail(){sheet(`<input id="rn" placeholder="نام نرده"><select id="rt"><option value="phone">قفسه گوشی</option><option value="case">نرده قاب</option></select><button class="main" onclick="S.rails.push(rail($('rt').value,$('rn').value||'نرده تازه',''));r=S.rails.length-1;pg=0;save();history.back();draw()">ساختن</button>`)}
+function delRail(){if(S.rails.length>1&&confirm('این نرده و محصولاتش حذف شود؟')){S.rails.splice(r,1);r=pg=0;save();draw()}}
+function show(i){const x=S.rails[r].items[i];sheet(`${x.img?`<img src="${x.img}">`:''}<h2>${esc(x.n)}</h2><p>قیمت فروش: ${fa(x.p)} تومان — موجودی ${fa(x.q)}</p><input id="sp" inputmode="numeric" oninput="money(this)" value="${x.p?x.p.toLocaleString('en-US'):''}" placeholder="قیمت فروخته‌شده"><button class="main" onclick="sell(${i})">فروختم 🛍️</button> <button onclick="edit(${i})">ویرایش</button>`)}
+function sell(i){const x=S.rails[r].items[i],p=num($('sp').value);if(!x.q)return alert('موجودی ندارد');if(!p)return alert('قیمت فروش را بنویس');if(!x.c&&!confirm('قیمت خرید ثبت نشده و سود اشتباه می‌شود. ادامه بدهم؟'))return;
+S.sales.push({n:x.n,p,c:x.c,d:Date.now(),ri:S.rails[r].name,i});x.q--;save();history.back();const f=$('fly');f.style.display='block';f.style.transform='none';setTimeout(()=>f.style.transform='translate(-40vw,-45vh) scale(.2)',30);setTimeout(()=>{f.style.display='none';draw()},750)}
+function undo(i){if(!confirm('این فروش برگردد؟'))return;const s=S.sales.splice(i,1)[0],x=S.rails.find(a=>a.name==s.ri)?.items[s.i];if(x&&x.n==s.n)x.q++;save();draw()}
+function edit(i){const x=S.rails[r].items[i]||{n:'',p:0,c:0,q:1};img=x.img||'';const m=(id,v,t)=>`<input id="${id}" inputmode="numeric" oninput="money(this)" value="${v?v.toLocaleString('en-US'):''}" placeholder="${t}">`;
+sheet(`<input id="en" value="${esc(x.n)}" placeholder="نام محصول">${m('ec',x.c,'قیمت خرید')}${m('ep',x.p,'قیمت فروش')}${m('eq',x.q,'تعداد')}<p>عکس محصول (گالری یا دوربین)</p><input type="file" accept="image/*" onchange="photo(this.files[0])"><p id="st"></p><img id="pv" src="${img}"><br><button id="ok" class="main" onclick="put(${i})">ذخیره</button> <button onclick="S.rails[r].items[${i}]=null;save();history.back();draw()">حذف</button>`)}
+function put(i){if(!$('en').value)return alert('نام را بنویس');S.rails[r].items[i]={n:$('en').value,c:num($('ec').value),p:num($('ep').value),q:num($('eq').value),img};save();history.back();draw()}
+async function shrink(blob,sharp){const b=await createImageBitmap(blob),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const g=c.getContext('2d');if(sharp)g.filter='contrast(1.08) saturate(1.12) brightness(1.03)';g.drawImage(b,0,0,c.width,c.height);
+if(sharp){const d=g.getImageData(0,0,c.width,c.height),a=d.data,o=a.slice(),w=c.width*4;for(let j=w;j<a.length-w;j++)if(j%4!=3)a[j]=o[j]*2-(o[j-4]+o[j+4]+o[j-w]+o[j+w])/4;g.putImageData(d,0,0)}return c}
+async function photo(file){if(!file)return;const ok=$('ok'),st=$('st'),pv=$('pv');ok.disabled=true;st.textContent='⏳ هوش مصنوعی دارد پس‌زمینه را حذف می‌کند… (بار اول اینترنت می‌خواهد)';let b=await new Promise(async res=>(await shrink(file)).toBlob(res,'image/png'));
+try{const m=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');b=await m.removeBackground(b);st.textContent='✅ پس‌زمینه حذف شد'}catch(e){st.textContent='⚠️ حذف پس‌زمینه نشد؛ عکس اصلی گذاشته شد'}
+img=(await shrink(b,true)).toDataURL('image/webp',.9);pv.src=img;ok.disabled=false}
+async function backup(){try{const P=Capacitor.Plugins,f=await P.Filesystem.writeFile({path:'market-backup.json',data:JSON.stringify(S),directory:'CACHE',encoding:'utf8'});await P.Share.share({url:f.uri})}catch(e){alert('پشتیبان ساخته نشد')}}
+async function restore(f){try{const d=JSON.parse(await f.text());if(!d.rails)throw 0;if(confirm('اطلاعات فعلی جایگزین شود؟')){S=d;r=pg=0;save();draw()}}catch(e){alert('فایل درست نیست')}}
+</script></body></html>
